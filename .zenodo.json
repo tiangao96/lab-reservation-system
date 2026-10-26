@@ -1,0 +1,47 @@
+{
+  "title": "LabWorkstation: seat allocation and space-charge accounting for shared university laboratories",
+  "description": "LabWorkstation is an open-source web application for shared research and teaching laboratories. It models laboratory rooms and workstation layouts (seat, door and window primitives on a 2D floor plan), allocates seats to mentor groups at month granularity, runs the approval workflow, records occupancy history, and derives space-charge totals in workstation-months and area-months. A five-state seat machine (IDLE, PRE_RESERVED, OCCUPIED, MAINTENANCE, DISABLED) governs availability. The invariant that a seat-month belongs to at most one group is enforced in the database by a primary-key guard maintained by triggers (sql/seat_month_guard.sql). The implementation uses Java 17 with Spring Boot 3.5 and Vue 3, on MariaDB with Redis for session validation. The repository also contains the conformance cases, the race harness and the latency/scale probes used in the accompanying article.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "version": "1.0.0",
+  "language": "eng",
+  "keywords": [
+    "laboratory management",
+    "seat allocation",
+    "space charge accounting",
+    "reservation system",
+    "concurrency control",
+    "Spring Boot",
+    "Vue 3"
+  ],
+  "creators": [
+    {
+      "name": "Gao, Tian",
+      "affiliation": "School of Mechatronic and Control Engineering, Shenzhen University"
+    },
+    {
+      "name": "Ye, AiPeng",
+      "affiliation": "School of Mechatronic and Control Engineering, Shenzhen University"
+    },
+    {
+      "name": "Huang, GuiJian",
+      "affiliation": "School of Mechatronic and Control Engineering, Shenzhen University"
+    },
+    {
+      "name": "Gao, ZhiJian",
+      "affiliation": "School of Mechatronic and Control Engineering, Shenzhen University"
+    },
+    {
+      "name": "Ouyang, Yang",
+      "affiliation": "School of Mechatronic and Control Engineering, Shenzhen University"
+    }
+  ],
+  "related_identifiers": [
+    {
+      "relation": "isSupplementTo",
+      "identifier": "https://github.com/tiangao96/LabSeatReservation",
+      "resource_type": "software"
+    }
+  ]
+}

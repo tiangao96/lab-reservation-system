@@ -1,0 +1,58 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the accompanying article (preferred-citation)."
+title: "LabWorkstation"
+abstract: >-
+  LabWorkstation is an open-source web application for shared research and
+  teaching laboratories. It manages laboratory rooms and workstation layouts
+  (seat, door and window primitives on a 2D floor plan), month-granular seat
+  allocation to mentor groups, approval workflows, occupancy history, and
+  automatic space-charge accounting in workstation-months and area-months.
+  A five-state seat machine (IDLE, PRE_RESERVED, OCCUPIED, MAINTENANCE,
+  DISABLED) governs availability, and the invariant that a seat-month belongs
+  to at most one group can be enforced in the database by a primary-key guard
+  maintained by triggers (sql/seat_month_guard.sql). The implementation uses
+  Java 17 with Spring Boot 3.5 and Vue 3, with MariaDB and Redis.
+version: "1.0.0"
+date-released: "2026-10-26"
+license: MIT
+repository-code: "https://github.com/tiangao96/LabSeatReservation"
+url: "https://github.com/tiangao96/LabSeatReservation"
+authors:
+  - family-names: "Gao"
+    given-names: "Tian"
+    affiliation: "School of Mechatronic and Control Engineering, Shenzhen University"
+  - family-names: "Ye"
+    given-names: "AiPeng"
+    affiliation: "School of Mechatronic and Control Engineering, Shenzhen University"
+  - family-names: "Huang"
+    given-names: "GuiJian"
+    affiliation: "School of Mechatronic and Control Engineering, Shenzhen University"
+  - family-names: "Gao"
+    given-names: "ZhiJian"
+    affiliation: "School of Mechatronic and Control Engineering, Shenzhen University"
+  - family-names: "Ouyang"
+    given-names: "Yang"
+    affiliation: "School of Mechatronic and Control Engineering, Shenzhen University"
+keywords:
+  - laboratory management
+  - seat allocation
+  - space charge accounting
+  - reservation system
+  - Spring Boot
+  - Vue 3
+preferred-citation:
+  type: article
+  title: "Visualizing seat allocation and automating space-charge calculations in shared university laboratories: the LabWorkstation platform"
+  authors:
+    - family-names: "Gao"
+      given-names: "Tian"
+    - family-names: "Ye"
+      given-names: "AiPeng"
+    - family-names: "Huang"
+      given-names: "GuiJian"
+    - family-names: "Gao"
+      given-names: "ZhiJian"
+    - family-names: "Ouyang"
+      given-names: "Yang"
+  journal: "PeerJ Computer Science"
+  year: 2026

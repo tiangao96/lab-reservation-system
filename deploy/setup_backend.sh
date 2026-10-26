@@ -1,6 +1,6 @@
 #!/bin/bash
-# 服务器侧初始化: 安装 Redis + 生成后端配置(app.env / RSA 密钥对) + 启动后端 + 探活。
-# 注意: 本脚本不含任何真实凭据, DB 口令/JWT 由环境变量或交互输入提供。
+# Server-side bootstrap: install Redis, generate the backend config (app.env / RSA key pair), start the backend and probe it.
+# Note: this script contains no real credentials; the DB password and JWT secret come from environment variables or interactive input.
 set -e
 
 echo "===== 1. 安装 Redis ====="

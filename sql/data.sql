@@ -1,24 +1,24 @@
--- >>> src: rbac-data.sql (平台种子)
+-- >>> src: rbac-data.sql (platform seed)
 -- ============================================================================
--- RBAC 初始数据 (seed)
--- 前置: 先执行 sql/schema.sql 建表
--- 说明:
---   1. 实体行显式指定 id (BIGINT)，便于关联表用确定的 id 引用
---   2. nano_id 为 21 字符 (与 VARCHAR(21) _as_cs 列匹配)，已预生成
---   3. 密码为 BCrypt 哈希 (spring-security BCryptPasswordEncoder 生成)
---   4. is_deleted=0 (匹配逻辑删除 is_deleted 过滤)、is_active=1 (匹配权限加载过滤)
---   5. 可重复执行: 开头按 id 清理旧种子数据
+-- RBAC seed data
+-- Prerequisite: run sql/schema.sql first to create the tables
+-- Notes:
+--   1. Entity rows specify id explicitly (BIGINT) so join tables can reference stable ids
+--   2. nano_id is 21 characters (matching the VARCHAR(21) _as_cs columns) and is pre-generated
+--   3. Passwords are BCrypt hashes produced by spring-security BCryptPasswordEncoder
+--   4. is_deleted=0 (matches the logical-delete filter) and is_active=1 (matches the permission-loading filter)
+--   5. Re-runnable: the previous seed rows are deleted by id at the top of the script
 --
--- 预置账号:
---   admin  / admin123  → 角色 admin  (全部权限 + 全部菜单)
---   user   / user123   → 角色 user   (仅查看权限 + 部分菜单)
+-- Predefined accounts:
+--   admin  / admin123  -> role admin (all permissions, all menus)
+--   user   / user123   -> role user  (view permissions only, a subset of the menus)
 -- ============================================================================
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- ----------------------------
--- 清理旧种子数据 (可重复执行)
+-- Remove the previous seed data (re-runnable)
 -- ----------------------------
 DELETE FROM core_role_permission WHERE role_id IN (1, 2);
 DELETE FROM core_role_menu       WHERE role_id IN (1, 2);
@@ -29,14 +29,14 @@ DELETE FROM core_role            WHERE id IN (1, 2);
 DELETE FROM core_user            WHERE id IN (1, 2);
 DELETE FROM core_dept            WHERE id IN (1, 2, 3);
 DELETE FROM core_mentor_group    WHERE id IN (1, 2, 3, 4);
--- 审计日志 / 工位占用申请 / 导师组相关种子 (id 在 1-10/1-30 范围外, 单独幂等清理)
+-- Audit log / workstation rental request / mentor-group seeds (ids outside the 1-10 and 1-30 ranges, cleaned separately and idempotently)
 DELETE FROM core_role_permission WHERE permission_id IN (32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46);
 DELETE FROM core_role_menu       WHERE menu_id IN (11, 12, 13, 14);
 DELETE FROM core_permission      WHERE id IN (32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46);
 DELETE FROM core_menu            WHERE id IN (11, 12, 13, 14);
 
 -- ----------------------------
--- 部门
+-- departments
 -- ----------------------------
 INSERT INTO core_dept (id, nano_id, name, code, dept_type, status, parent_id, level, path, sort, is_deleted) VALUES
   (1, 'vDwfwiJ975GNF2MuNIEXk', '总公司', 'ROOT', 'company', 1, NULL, 1, '/1',     1, 0),
@@ -44,7 +44,7 @@ INSERT INTO core_dept (id, nano_id, name, code, dept_type, status, parent_id, le
   (3, 'b9mKJTRNqt2W4L5jB2bu6', '运营部', 'OPS',  'dept',    1, 1,    2, '/1/3',   3, 0);
 
 -- ----------------------------
--- 导师组 (3层树: 学院 -> 系/所 -> 导师组叶子; 业务模块关联第3层导师组)
+-- mentor groups (three-level tree: school -> department/institute -> mentor-group leaves; business modules attach to the third level)
 -- ----------------------------
 INSERT INTO core_mentor_group (id, nano_id, name, code, status, parent_id, lead_id, level, path, sort, is_deleted) VALUES
   (1, 'MgA1xQ8rW2dNbK7vTm0q1', '计算机学院', 'CS',    1, NULL, NULL, 1, '/1',   1, 0),
@@ -53,7 +53,7 @@ INSERT INTO core_mentor_group (id, nano_id, name, code, status, parent_id, lead_
   (4, 'MgD4xQ8rW2dNbK7vTm0q4', '李教授课题组', 'CS-SE-L', 1, 2, NULL, 3, '/1/2/4', 4, 0);
 
 -- ----------------------------
--- 用户 (password 为 BCrypt 密文)
+-- users (the password column holds the BCrypt digest)
 --   admin123 -> $2a$10$A0gdORuTwey4POo7lvo0r.eYvyhhXrOubyzoyDnziXK92FgFoQ12C
 --   user123  -> $2a$10$d.aPVVprUBlmDLm8nZpj3eBd2L9NeFbH1oAEhg1r/LfUxJeOINKmu
 -- ----------------------------
@@ -62,14 +62,14 @@ INSERT INTO core_user (id, nano_id, username, password, name, email, mobile, dep
   (2, 'hT38AU7iXq_MrpDhz-v_n', 'user',  '$2a$10$d.aPVVprUBlmDLm8nZpj3eBd2L9NeFbH1oAEhg1r/LfUxJeOINKmu', '普通用户',  'user@lab.com',  '13800000002', 2, 4, 1, 0, 0, 1, 0, 2, 0);
 
 -- ----------------------------
--- 角色
+-- roles
 -- ----------------------------
 INSERT INTO core_role (id, nano_id, name, code, role_type, status, priority, description, remark, sort, is_deleted) VALUES
   (1, '6z-3eOu7gM7Tai9hYayIq', '系统管理员', 'admin', 0, 1, 100, '系统超级管理员', '拥有全部权限', 1, 0),
   (2, '3qAy8hlnQJHcCg6nJ6UGc', '普通用户',   'user',  0, 1, 10,  '普通用户',     '仅查看权限',   2, 0);
 
 -- ----------------------------
--- 菜单 (注意 `order` 为 MySQL 保留字, 需反引号)
+-- menus (note that `order` is a MySQL reserved word and needs backticks)
 -- ----------------------------
 INSERT INTO core_menu (id, nano_id, application_id, is_system, parent_id, name, title, path, type, component, icon, `order`, sort, is_deleted) VALUES
   (5, 'fKFynanoq1OzzW5DKlfDD', NULL, 1, NULL, 'dashboard',   '仪表盘',   '/dashboard',     'menu',     'Dashboard', 'lucide:layout-dashboard', 0,  0,  0),
@@ -88,7 +88,7 @@ INSERT INTO core_menu (id, nano_id, application_id, is_system, parent_id, name, 
   (14, 'NID32xQ8rW2dNbK7vTmL3', NULL, 1, 7, 'lab_usage','工位用时统计','/lab/usage','menu','lab/usage/index','lucide:chart-column',4,4,0);
 
 -- ----------------------------
--- 权限 (permission_type=1 API权限; is_active=1; http_method: 0=GET,1=POST,2=PUT,3=DELETE)
+-- permissions (permission_type=1 for API permissions; is_active=1; http_method: 0=GET, 1=POST, 2=PUT, 3=DELETE)
 -- ----------------------------
 INSERT INTO core_permission (id, nano_id, menu_id, name, code, permission_type, api_path, http_method, description, is_active, sort, is_deleted) VALUES
   (1,  '9ffv2Hs_ZYpLM9GQre3yx', 2, '用户列表', 'system:user:list',   1, 'GET /api/users',                 0, '查询用户列表',   1, 1, 0),
@@ -135,25 +135,25 @@ INSERT INTO core_permission (id, nano_id, menu_id, name, code, permission_type, 
   (46, 'NID31xQ8rW2dNbK7vTmL3', 13, '导师组删除', 'system:mentor-group:delete', 1, 'DELETE /api/mentor-groups/{nanoId}', 3, '删除导师组',    1, 46, 0);
 
 -- ----------------------------
--- 用户-角色
+-- user-role links
 -- ----------------------------
 INSERT INTO core_user_role (user_id, role_id, is_deleted) VALUES
   (1, 1, 0),  -- admin -> 系统管理员
   (2, 2, 0);  -- user  -> 普通用户
 
 -- ----------------------------
--- 角色-菜单
---   admin 角色: 全部菜单 (1,2,3,4,5,6,7,8,9,10,11)
---   user  角色: 仪表盘 + 系统管理 + 用户管理 + 角色管理 (5,1,2,3)
+-- role-menu links
+--   role admin: all menus (1,2,3,4,5,6,7,8,9,10,11)
+--   role user:  dashboard + system management + user management + role management (5,1,2,3)
 -- ----------------------------
 INSERT INTO core_role_menu (role_id, menu_id) VALUES
   (1, 5), (1, 1), (1, 2), (1, 3), (1, 4), (1, 6), (1, 7), (1, 8), (1, 9), (1, 10), (1, 11), (1, 12), (1, 13), (1, 14),
   (2, 5), (2, 1), (2, 2), (2, 3), (2, 6), (2, 7), (2, 10);
 
 -- ----------------------------
--- 角色-权限
---   admin 角色: 全部权限 (1-30, 含 menu:*/dept:*/permission:*; 32-33 审计)
---   user  角色: 仅查看 (1,2 用户列表/详情; 6,7 角色列表/详情)
+-- role-permission links
+--   role admin: all permissions (1-30, including menu:*, dept:* and permission:*; 32-33 are audit)
+--   role user:  view only (1,2 user list/detail; 6,7 role list/detail)
 -- ----------------------------
 INSERT INTO core_role_permission (role_id, permission_id) VALUES
   (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (1, 9), (1, 10),
@@ -169,18 +169,18 @@ INSERT INTO core_role_permission (role_id, permission_id) VALUES
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ----------------------------
--- 校验 (可选, 执行后查看)
+-- Verification (optional; inspect the output after running)
 -- ----------------------------
 -- SELECT username, is_active, is_superuser FROM core_user;
 -- SELECT code, name FROM core_role;
 -- SELECT r.code AS role, p.code AS permission FROM core_role_permission rp
 --   JOIN core_role r ON r.id=rp.role_id JOIN core_permission p ON p.id=rp.permission_id ORDER BY r.code, p.code;
 
--- >>> src: workstation-data.sql (业务种子)
+-- >>> src: workstation-data.sql (business seed)
 -- ============================================================================
--- 业务初始数据 (seed): 实验室 / 工位 / 设备
--- 前置: sql/workstation-tables.sql (业务表 DDL) + sql/rbac-data.sql (平台种子, 提供 user/dept)
--- 说明: 仅供快速演示 occupy/release；可重复执行（开头按 id 清理）。
+-- Business seed data: laboratories / workstations / equipment
+-- Prerequisite: sql/workstation-tables.sql (business DDL) plus sql/rbac-data.sql (platform seed that provides users and departments)
+-- Note: intended only for a quick occupy/release demo; re-runnable (rows are deleted by id at the top).
 -- ============================================================================
 
 SET NAMES utf8mb4;
@@ -191,20 +191,20 @@ DELETE FROM workstation WHERE id IN (1, 2);
 DELETE FROM lab         WHERE id = 1;
 
 -- ----------------------------
--- 实验室 (manager_id=1 即 admin, mentor_group_id=3 即王教授课题组, dept_id=2 即研发部[二级部门], 引用自 rbac-data.sql)
+-- laboratories (manager_id=1 is admin, mentor_group_id=3 is the group of Prof. Wang, dept_id=2 is the R&D department, a second-level department; all referenced from rbac-data.sql)
 -- ----------------------------
 INSERT INTO lab (id, nano_id, name, code, location, capacity, status, manager_id, mentor_group_id, dept_id, description, sort, is_deleted) VALUES
   (1, 'AwI2vQxQnev0733pWEudv', '软件工程实验室', 'LAB-001', '理科楼A301', 30, 'OPEN', 1, 3, 2, '软件工程教学实验室', 1, 0);
 
 -- ----------------------------
--- 工位 (均空闲, 供 occupy 演示)
+-- workstations (all idle, for the occupy demo)
 -- ----------------------------
 INSERT INTO workstation (id, nano_id, code, lab_id, status, current_user_id, occupied_at, description, sort, is_deleted) VALUES
   (1, '8UMkqGYaMtT31s74uVGGL', 'WS-001', 1, 'IDLE', NULL, NULL, '靠窗工位', 1, 0),
   (2, 'dAdnrHyqp8PXGKAhamguN', 'WS-002', 1, 'IDLE', NULL, NULL, '角落工位', 2, 0);
 
 -- ----------------------------
--- 设备
+-- equipment
 -- ----------------------------
 INSERT INTO equipment (id, nano_id, name, code, lab_id, category, model, serial_number, status, custodian_id, purchased_at, description, sort, is_deleted) VALUES
   (1, 'bdsiVyZFd7_qarIBnGGxC', '高性能工作站', 'EQ-001', 1, '计算设备', 'Dell Precision', 'SN2024001', 'NORMAL', 1, '2024-03-01', '实验室主力计算设备', 1, 0);

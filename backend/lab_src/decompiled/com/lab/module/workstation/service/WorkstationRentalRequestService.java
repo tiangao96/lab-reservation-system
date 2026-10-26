@@ -483,7 +483,7 @@ public class WorkstationRentalRequestService {
 
     @Transactional
     public String createStudentApply(String labNanoId, String workstationNanoId, String studentName, String studentNo, String gradeName, String mentorName, Long mentorGroupId, String endMonth) {
-        // 导师组为空也允许提交(管理员后台手动确认)
+        // Submission is allowed with an empty mentor group as well (an administrator confirms manually in the back office)
         Workstation ws = this.workstationRepository.findByNanoId(workstationNanoId);
         if (ws == null) {
             throw new BizException(ResultCode.RESOURCE_NOT_FOUND, "\u5de5\u4f4d\u4e0d\u5b58\u5728: " + workstationNanoId);

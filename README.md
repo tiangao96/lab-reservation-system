@@ -1,74 +1,125 @@
-# lab-reservation-system 公共工位预约及管理系统
+# LabWorkstation
 
-高校实验室公共工位预约管理系统。支持实验室平面布局建模、工位租用申请/审批、学生申请、
-导师组管理、工位占用统计（月并集口径）、毕业自动释放、审计日志等。
+**Seat allocation and space-charge accounting for shared university laboratories.**
 
-## 仓库结构
+LabWorkstation is a web application that runs the day-to-day operation of shared laboratories:
+who sits at which workstation, in which month, and how much floor area that allocation consumes.
+It replaces spreadsheet tracking with a single floor-plan view and turns occupancy history into
+monthly space-charge totals per mentor group.
+
+> The repository is named `LabSeatReservation`; the system is called **LabWorkstation** in the
+> accompanying article. Both names refer to the same code base.
+
+---
+
+## What it does
+
+- **Floor-plan seat model.** Laboratories are modelled on a 2D canvas with seat, door and window
+  primitives, so the plan the administrator draws *is* the inventory the system allocates.
+- **Month-granular allocation.** A request covers `startMonth`…`endMonth` and one or more seats;
+  a seat is allocated to a mentor group for whole calendar months, not for hourly slots.
+- **Five-state seat machine.** `IDLE → PRE_RESERVED → OCCUPIED`, plus `MAINTENANCE` and `DISABLED`;
+  transitions are guarded in `WorkstationStatus.canManageTo`.
+- **Occupancy history.** Every occupancy is recorded as an interval (`workstation_occupancy_history`),
+  so a seat can change hands many times and each interval is billed exactly once.
+- **Space-charge accounting.** A seat-month is priced at `lab.area / lab.capacity`, the equal share
+  of the laboratory, and totals are reported in workstation-months and area-months per mentor group.
+- **The seat-month invariant.** A `(workstation, month)` pair may belong to at most one group.
+  It is enforced in the database by a primary-key guard maintained by triggers
+  (`sql/seat_month_guard.sql`); the application-level check alone does **not** serialise competing
+  approvals — see [Concurrency](#concurrency-and-the-seat-month-guard).
+- **RBAC and auditing.** Roles, menus and 42 API-level permissions, plus an append-only audit log of
+  every operation (actor, IP, URI, result, duration).
+- **Student self-service.** An unauthenticated page (`frontend/apply.html`) where a student picks a
+  free seat on the floor plan; the seat is released automatically at the end of the requested period.
+
+## Repository layout
 
 ```
-frontend/          前端构建产物 (Vue 3 + Vben Admin 5.7.0 静态资源, 直接由 nginx 伺服)
-  index.html       SPA 入口; head 中按顺序注入三个运行时补丁 (见「运行时补丁」)
-  _compat.js       兼容垫片
-  _i18n_patch.js   中英文切换运行时补丁 (DOM 字典翻译 + MutationObserver)
-  _mentor_patch.js 导师查询页运行时补丁 (补 /lab/mentor 路由的 meta.iframeSrc
-                   + 工位视图导师高亮幂等兜底)
-  mentor.html      独立静态页: 导师查询页 (零依赖 vanilla HTML/JS/CSS, 由 iframe 内嵌)
-  apply.html       独立静态页: 学生自助申请
-  js/ css/ png/    构建产物 (含 floor-plan / usage 等已打补丁的 chunk)
-backend/
-  lab_src/
-    decompiled/    服务端完整源码 (com.lab.*, 当前线上版本)
-    patched/       历史补丁源码片段 (学生申请、导师字段、布局保存等)
-    server_clean/  清理后的可读源码 (部分核心类)
-    server_src/    服务端补充源码
-    application.yml
+frontend/            built frontend (Vue 3 + Vben Admin 5.7.0 static assets, served by nginx)
+  index.html         SPA entry; three runtime patches are injected into <head> in a fixed order
+  _compat.js         compatibility shim
+  _i18n_patch.js     runtime Chinese/English switch (DOM dictionary + MutationObserver)
+  _mentor_patch.js   mentor-query page patch (/lab/mentor route + seat highlighting)
+  mentor.html        standalone mentor-query page (vanilla HTML/JS/CSS, embedded in an iframe)
+  apply.html         standalone student self-service page
+  js/ css/ png/      build output (including the patched floor-plan and usage chunks)
+
+backend/lab_src/
+  decompiled/        complete server sources (com.lab.*) matching the deployed build
+  patched/           patch sources kept for reference (student application, mentor fields, layout save)
+  server_clean/      cleaned, readable versions of the core classes
+  server_src/        supplementary server sources
+  application.yml
+
 sql/
-  schema.sql       建表 DDL (由线上库导出, 17 张表; MySQL 8 / MariaDB 10.5 兼容)
-  data.sql         初始种子数据 (RBAC 角色/菜单/账号; 依赖 schema.sql 先建表)
-  mentor_menu.sql  导师查询页菜单注册 (幂等; 自动授权给已有「实验室管理」的角色)
+  schema.sql           DDL exported from the live database (17 tables; MySQL 8 / MariaDB 10.5 compatible)
+  data.sql             seed data (RBAC roles, menus, accounts; run after schema.sql)
+  seat_month_guard.sql optional database guard for the seat-month invariant (primary key + triggers)
+  mentor_menu.sql      registers the mentor-query menu, idempotently
+
 deploy/
-  lab-deploy.sh    后端启停脚本 (start/stop/restart/status/logs)
-  setup_backend.sh 服务器初始化 (Redis + 生成 config/app.env 与 RSA 密钥对 + 启动)
-  app.env.example  后端运行配置模板 (拷贝为 config/app.env 后填真实值)
-  lab-dev.sh       开发工具 (/dev-tool) 编译脚本
-  patch_index.py   幂等校正 index.html 里 _mentor_patch.js 的注入与版本号
-  lab-reservation.conf  nginx 站点配置 (监听 8082, SPA fallback, API 反代)
+  lab-deploy.sh        backend control script (start / stop / restart / status / logs)
+  setup_backend.sh     server bootstrap (Redis, config/app.env, RSA key pair, start)
+  app.env.example      backend configuration template
+  lab-dev.sh           compile script for the developer tool (/dev-tool)
+  patch_index.py       idempotently fixes the _mentor_patch.js tag and its version in index.html
+  lab-reservation.conf nginx site (listens on 8082, SPA fallback, API reverse proxy)
+
+docs/
+  USER_GUIDE.md        operator and administrator manual (English), with screenshots
+  images/              the 21 screenshots referenced by the guide
 ```
 
-## 环境信息
+## Requirements
 
-- 前端静态目录: `/usr/share/nginx/lab-reservation` (nginx 对外端口 `8082`)
-- 后端: Spring Boot 3.5.0 / JDK 17, 由 `deploy/lab-deploy.sh` 启动, 监听 `8090`
-- 数据库: MySQL 8.x / MariaDB 10.5, 库名 `lab_reservation`, 字符集 `utf8mb4`
-- 仓库不含任何明文凭据: 运行配置 (`deploy/config/app.env`) 与 RSA 密钥 (`deploy/config/rsa.env`) 不入库
+| Component | Version used in production |
+|---|---|
+| JDK | 17 |
+| Spring Boot | 3.5.0 |
+| Database | MySQL 8.x or MariaDB 10.5+ (`utf8mb4`) |
+| Redis | any recent release (session whitelist, optional) |
+| nginx | serves the static frontend on port 8082 |
+| Browser | current Chrome / Edge (no plug-in required) |
 
-## 部署
+## Quick start
 
-### 数据库
+### 1. Database
+
 ```bash
 mysql -u<user> -p -e "CREATE DATABASE lab_reservation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql -u<user> -p lab_reservation < sql/schema.sql
 mysql -u<user> -p lab_reservation < sql/data.sql
+mysql -u<user> -p lab_reservation < sql/mentor_menu.sql
+# optional, recommended: make the seat-month invariant impossible to violate
+mysql -u<user> -p lab_reservation < sql/seat_month_guard.sql
 ```
 
-### 后端
+### 2. Backend
+
 ```bash
-cp deploy/app.env.example deploy/config/app.env   # 填 DB_HOST/DB_USER/DB_PASS/JWT_SECRET/SERVER_PORT
+cp deploy/app.env.example deploy/config/app.env   # set DB_HOST / DB_USER / DB_PASS / JWT_SECRET / SERVER_PORT
 chmod +x deploy/lab-deploy.sh
-./deploy/lab-deploy.sh start                       # 或 restart / status / logs
-# 提示: lab-deploy.sh 在自身同级 config/ 目录查找 app.env 与 rsa.env
+./deploy/lab-deploy.sh start                      # or restart / status / logs
 ```
-> 端口说明: Spring Boot 读取环境变量 `SERVER_PORT` (`PORT` 仅脚本自用), 二者保持一致即可。
 
-### 前端
+`lab-deploy.sh` looks for `app.env` and `rsa.env` in the `config/` directory next to itself.
+Spring Boot reads the environment variable `SERVER_PORT` (the script derives its health-check and
+log ports from the same value, so there is nothing else to configure); `PORT` is only used by the
+script itself.
+
+### 3. Frontend
+
 ```bash
-# frontend/ 为已构建产物, 直接同步到静态目录
 scp -r frontend/* <host>:/usr/share/nginx/lab-reservation/
+cp deploy/lab-reservation.conf /etc/nginx/conf.d/lab-reservation.conf && nginx -s reload
 ```
 
-### 运行时补丁
-部分功能不改动构建产物本身, 而是在 SPA 入口 `index.html` 的 `<head>` 中按顺序注入脚本,
-在浏览器里运行时生效。**顺序有意义**, 修改 `index.html` 后需保持:
+### 4. Runtime patches
+
+A few features are not compiled into the frontend bundle. Instead, scripts are injected into the
+`<head>` of the SPA entry and take effect in the browser. **The order matters** and must be kept
+when `index.html` is edited:
 
 ```html
 <script src="/_compat.js?_v=20260911d"></script>
@@ -77,53 +128,68 @@ scp -r frontend/* <host>:/usr/share/nginx/lab-reservation/
 <script src="/_app-config-5.7.0-7362080d.js"></script>
 ```
 
-- 补丁脚本带 `?v=` 查询串做缓存失效; 更新补丁后**必须同步改版本号**, 否则浏览器/iframe 会命中旧文件
-- `deploy/patch_index.py` 可幂等完成「插入标签 / 校正版本号」两步 (服务器侧只依赖 `python3`)
+Each patch carries a `?v=` query string for cache busting; bump it when the patch changes, otherwise
+the browser or an iframe keeps serving the previous copy. `deploy/patch_index.py` performs both steps
+(insert the tag, correct the version) idempotently and needs only `python3` on the server.
 
-### 导师查询页菜单
-```bash
-mysql -u<user> -p lab_reservation < sql/mentor_menu.sql
-```
-菜单由 SQL 注册到「实验室管理」目录下 (`/lab/mentor`), 并按该目录既有授权面自动补授权;
-脚本幂等, 重复执行不会产生第二条菜单。
+## Concurrency and the seat-month guard
 
-### nginx
-```bash
-cp deploy/lab-reservation.conf /etc/nginx/conf.d/lab-reservation.conf && nginx -s reload
-```
+Allocation correctness depends on one invariant: **a seat-month belongs to at most one mentor group**.
+The application checks for conflicts twice, when a request is created and again when it is approved.
+That is not sufficient. Two approvals of the same `(workstation, month)` running concurrently can both
+pass the check and both commit, because the check reads a state that the other transaction has not yet
+written. In a controlled experiment on the released build without the guard, **14 of 20** pairs of
+concurrent approvals of the same workstation-month both succeeded (70 %), and the auto-approve path,
+used when an administrator files a request on a student's behalf, leaked in **4 of 5** trials (80 %).
 
-## 关键业务逻辑
+`sql/seat_month_guard.sql` closes the window in the only place where uniqueness can actually be
+checked — the database. It creates `seat_month_lock(workstation_id, month)` as a primary key and
+maintains it with triggers on `workstation_rental_request_item` and `workstation_occupancy_history`,
+so a second allocation of the same seat-month fails at commit time with a duplicate-key error. With
+the guard, both experiments report **0 of 20** and **0 of 8** violations.
 
-- **工位状态机**: `IDLE` → `PRE_RESERVED` → `OCCUPIED`, 另有 `MAINTENANCE` / `DISABLED`
-  (迁移由 `WorkstationStatus.canManageTo` 守卫); 申请单状态 `PENDING/APPROVED/REJECTED/CANCELLED`
-- **两阶段占位**: 申请审批通过 → 预占 (`PRE_RESERVED`), 学生入驻 → 占领 (`OCCUPIED`), 冲突在申请与审批两处分别拦截
-- **月并集口径的用时统计**: 占用历史按月分段 (`duration_months`), 同月多段只计一次;
-  面积 = 工位数 × (lab.area / lab.capacity) × 月数
-- **布局建模**: 工位视图 `#/lab/workstations/{labNanoId}` 支持在画布上新增/拖拽/命名
-  工位、门、窗、过道 (`PUT /api/labs/{nanoId}/layout` 整体保存)
-- **导师查询页** (菜单「实验室管理 → 导师查询」, 路由 `/lab/mentor`): 输入导师姓名,
-  汇总该导师名下的工位/已占用/学生/实验室; 点实验室卡片跳转到该实验室的工位视图,
-  并高亮该导师名下工位, 顶部提供其涉及实验室的快捷切换条
-- **毕业释放**: 定时任务按月扫描毕业时间, 自动释放工位
+The guard is optional because it adds a table and four triggers to the schema, which some deployments
+will not want. The article reports both configurations; the comparison is reproducible with the
+evaluation archive described below.
 
-## 运维注意事项
+## User guide
 
-- JWT secret 通过环境变量 `JWT_SECRET` 注入, 部署时务必设置 (>=32 字节)
-- 前端 entry (`index.html`) 已配置 no-cache; 带 hash 的资源更新后注意浏览器缓存
-- 数据库建议每日定时备份 (`mysqldump`)
+`docs/USER_GUIDE.md` is the administrator and operator manual (English, with screenshots):
+sign-in, dashboard, laboratory and seat management, the two application forms, the occupancy grid,
+usage statistics, manual records, the mentor query page, the student self-service page, system
+administration, and a FAQ. A PDF rendering is in `docs/USER_GUIDE.pdf`.
 
-## 已知缺口 (后续补齐)
+The interface itself is Chinese at run time; `frontend/_i18n_patch.js` translates the DOM to English
+on the fly, so the screenshots in the guide show the Chinese labels with the English manual text.
 
-- 尚未提供 Maven 工程 (`pom.xml`) 与 Maven Wrapper, 因此 README 中不承诺 `mvn package`;
-  当前服务端由 JDK 17 + `javac` 增量编译并打包运行 (见 `deploy/lab-dev.sh`)
-- 前端仅提供构建产物, 未包含 Vue 源码工程
-- 缺少 `LICENSE` / `CITATION.cff` / `docker-compose.yml`
+## Evaluation
 
-## 版本
+The conformance cases, race harness, latency and scale probes, and the raw result files are shipped as
+a separate archive so that the code repository stays clean; see the *Code availability* and
+*Data availability* statements of the article. `REPRODUCING.md` in that archive walks through each
+table and figure of the article, names the script that regenerates it and the JSON file it produces.
 
-- 2026-09-13: 新增**导师查询页** (`frontend/mentor.html` + `_mentor_patch.js` + `sql/mentor_menu.sql`,
-  由 iframe 内嵌进系统); 点实验室卡片可跳转该实验室工位视图并高亮导师名下工位,
-  附跨实验室快捷切换条; 同步 `index.html` 补丁注入 (`_mentor_patch.js?v=20260913c`) 与 `deploy/patch_index.py`
-- 2026-09-12: 同步线上源码与前端产物 (工位用时统计/月并集口径、房间总面积口径、
-  工位视图实验室下拉、中英切换补全); 新增 `sql/` 建表与种子数据、`deploy/app.env.example`
-- 2026-08-31: 初始归档 (面板统计修复、学生申请、抽屉增强等已合入)
+## Known limitations
+
+- **No Maven project in this repository.** The server side is compiled and packaged with `javac`
+  by `deploy/lab-dev.sh`, which is how the deployed build was produced. There is therefore no
+  `mvn package` step, and no `Dockerfile` is claimed here.
+- **Frontend build output only.** The Vue sources of the upstream admin template are not vendored;
+  the patched chunks in `frontend/js` are what ships.
+- **Chinese-first UI.** English is provided at run time by the translation patch, not by a second
+  build of the interface.
+
+## Version history
+
+- **2026-09-13** — mentor-query page (`frontend/mentor.html`, `_mentor_patch.js`, `sql/mentor_menu.sql`),
+  embedded in the application through an iframe; clicking a laboratory card jumps to that laboratory's
+  seat view and highlights the mentor's seats; `deploy/patch_index.py` keeps the injection in sync.
+- **2026-09-12** — sources and frontend synchronised with the live instance (month-union usage
+  statistics, room-area basis, laboratory selector in the seat view, completed language switch);
+  added `sql/`, `deploy/app.env.example`.
+- **2026-08-31** — initial archive (dashboard statistics fix, student application, drawer improvements).
+
+## License and citation
+
+Released under the MIT License; see `LICENSE`. If you use this software, please cite the article —
+`CITATION.cff` contains the machine-readable entry and the preferred citation.

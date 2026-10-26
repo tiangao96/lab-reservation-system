@@ -1,9 +1,9 @@
 /*
- * 学生类型管理接口 (独立于 UserService, 因为反编译版 UserService 不可重编译)
- * 提供:
- *   PUT /api/users/{nanoId}/student-type  body={"userType": 1|2|3}  设置类型 (null 清除)
- *   GET /api/users/{nanoId}/student-type                           查询类型
- *   1=本科生 2=硕士研究生 3=博士研究生
+ * Student-type management endpoint (kept separate from UserService because the decompiled UserService cannot be recompiled)
+ * Provides:
+ *   PUT /api/users/{nanoId}/student-type  body={"userType": 1|2|3}  set the type (null clears it)
+ *   GET /api/users/{nanoId}/student-type                           read the type
+ *   1 = undergraduate, 2 = master's student, 3 = doctoral student
  */
 package com.lab.module.rbac.controller;
 

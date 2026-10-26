@@ -1,5 +1,5 @@
--- 导师查询页:注册侧边栏菜单 + 按现有「实验室管理」授权面自动授权
--- 幂等:重复执行不会产生第二条
+-- Mentor query page: register the sidebar menu and derive its grants from the existing laboratory-management permission set
+-- Idempotent: re-running does not create a duplicate row
 SELECT '--- parent(lab catalog) ---' AS step;
 SET @pid := (SELECT id FROM core_menu WHERE nano_id = 'wFavRiokXc9Q8hI-HtwJv' AND (is_deleted IS NULL OR is_deleted = 0) LIMIT 1);
 SELECT @pid AS parent_id;

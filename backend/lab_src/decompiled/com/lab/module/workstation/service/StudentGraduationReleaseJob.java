@@ -1,15 +1,15 @@
 /*
- * 学生毕业工位自动释放任务
- * 每年 6月30日 + 2月28日 扫描 (cron 默认值硬编码, 可被 app.workstation.graduation-cron-june/feb 覆盖)
+ * Scheduled job that releases workstations when a student cohort graduates
+ * Scans on 30 June and 28 February (cron defaults are hard-coded and can be overridden by app.workstation.graduation-cron-june/feb)
  *
- * 逻辑:
- *   1) 原生 SQL 查所有开放占用段 (occupant_user_id IS NOT NULL AND released_at IS NULL)
- *   2) 用户类型 1=本科(入学年+4年6月毕业) / 2=硕士(入学年+3年6月毕业); 博士(3)不自动推算
- *   3) 年级从 username 尾号解析 (如 xxx23 -> 2023 入学 -> 2026-06 毕业)
- *   4) 当前年月 >= 毕业年月 -> 释放工位 (回 IDLE, 清占用)
+ * Logic:
+ *   1) native SQL query for all open occupancy intervals (occupant_user_id IS NOT NULL AND released_at IS NULL)
+ *   2) user type 1 = undergraduate (4 years from enrolment, graduate in June), 2 = master (3 years, graduate in June); PhD (3) is never released automatically
+ *   3) cohort year parsed from the numeric suffix of username (e.g. xxx23 -> 2023 intake -> graduation 2026-06)
+ *   4) when the current year-month >= graduation year-month, release the workstation (back to IDLE, occupant cleared)
  *
- * 说明: 使用 JdbcTemplate 查询开放占用段 (不依赖新 repository 派生方法,
- *       避免 baseline classpath 与当前 jar 不一致导致的编译问题)。
+ * Note: JdbcTemplate is used for the open-interval query so that no new repository method is required,
+ *       which avoids compile issues when the baseline classpath and the deployed jar differ.
  */
 package com.lab.module.workstation.service;
 
@@ -103,7 +103,7 @@ public class StudentGraduationReleaseJob {
         log.info("毕业工位扫描完成({}): 命中 {}，释放 {}，跳过 {}，失败 {}", now, rows.size(), released, skipped, failed);
     }
 
-    /** 直接释放: 关闭占用段 + 工位回 IDLE + 清占用学生 (保留导师组, 空位仍属该导师) */
+    /** Release immediately: close the occupancy interval, set the workstation back to IDLE and clear the student (the mentor group is kept, so the free seat still belongs to that mentor) */
     private void releaseDirect(Workstation ws, Long wsId) {
         LocalDateTime releasedAt = LocalDateTime.now();
         String sql = "UPDATE workstation_occupancy_history SET released_at = ? WHERE workstation_id = ? AND released_at IS NULL AND is_deleted = 0";
