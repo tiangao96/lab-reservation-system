@@ -1,0 +1,21 @@
+-- ============================================================================
+-- area-month snapshot migration (added in v1.2.0)
+--
+-- Background: paper Eq.(5) S_g(T) = Σ_{r:g_r=g} |M_r ∩ T| · a_{j_r,r} states that the area snapshot is
+-- stored when an occupancy record is created, and read at query time instead of being recomputed. The
+-- previous implementation resolved lab.area/lab.capacity in real time at query time
+-- (WorkstationRentalRequestService#mentorGroupStudentUsage via WorkstationRepository#findWithLabRaw),
+-- which is inconsistent with the paper. This migration makes the snapshot actually persist.
+--
+-- Write point: WorkstationOccupancyHistoryService#startSegment / #transitionTo
+--   (on create/segment transition, write workstation_area_snapshot = RentalCalculator.workstationArea(lab.area, lab.capacity))
+-- Read point: WorkstationRentalRequestService#mentorGroupStudentUsage
+--   (read h.workstationAreaSnapshot, replacing the original resolveRawArea(r[6], r[7]))
+--
+-- Backfill: the areas of the 4 active labs in production never changed value-to-value (only a one-time
+-- null->value initialization on 08-28~08-31, see audit_log module=lab), so the snapshot value for every
+-- historical occupancy record equals the CEILING-resolved value of the current lab.area/lab.capacity,
+-- and a single UPDATE is enough to backfill.
+-- ============================================================================
+ALTER TABLE `workstation_occupancy_history`
+  ADD COLUMN `workstation_area_snapshot` decimal(10,2) DEFAULT NULL COMMENT 'Workstation area snapshot (m2) = lab.area/lab.capacity, written when the record is created';

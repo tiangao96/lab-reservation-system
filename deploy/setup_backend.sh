@@ -3,7 +3,7 @@
 # Note: this script contains no real credentials; the DB password and JWT secret come from environment variables or interactive input.
 set -e
 
-echo "===== 1. 安装 Redis ====="
+echo "===== 1. Install Redis ====="
 if ! command -v redis-server >/dev/null 2>&1; then
   (dnf install -y redis 2>&1 || yum install -y redis 2>&1 || echo "REPOS_FAIL")
 fi
@@ -12,16 +12,16 @@ if command -v redis-server >/dev/null 2>&1; then
   sleep 2
   echo "redis ping => $(redis-cli ping 2>&1)"
 else
-  echo "!!! redis-server 仍不可用, 需人工处理 (可选项, 仅用于会话白名单)"
+  echo "!!! redis-server still unavailable, needs manual handling (optional, used only for the session allow-list)"
 fi
 
-echo "===== 2. 生成 config/app.env ====="
-cd "$(dirname "$0")"          # deploy/ (lab-deploy.sh 在此查找 config/)
+echo "===== 2. Generate config/app.env ====="
+cd "$(dirname "$0")"          # deploy/ (lab-deploy.sh looks for config/ here)
 mkdir -p config
 if [[ -f config/app.env ]]; then
-  echo "config/app.env 已存在, 跳过 (如需重建请先备份删除)"
+  echo "config/app.env already exists, skipping (back up and delete it first to regenerate)"
 else
-  DB_PASS_IN="${DB_PASS:?请用环境变量 DB_PASS=<口令> 运行本脚本, 避免把凭据写进仓库}"
+  DB_PASS_IN="${DB_PASS:?Run this script with environment variable DB_PASS=<password> to avoid committing credentials}"
   JWT=$(openssl rand -hex 48)
   cat > config/app.env <<ENVEOF
 DB_HOST=${DB_HOST:-127.0.0.1}
@@ -34,12 +34,12 @@ PORT=${PORT:-8090}
 SERVER_PORT=${SERVER_PORT:-8090}
 ENVEOF
   chmod 600 config/app.env
-  echo "config/app.env 已生成 (port=${SERVER_PORT:-8090})"
+  echo "config/app.env generated (port=${SERVER_PORT:-8090})"
 fi
 
-echo "===== 3. 生成 RSA 登录密钥对 ====="
+echo "===== 3. Generate RSA login key pair ====="
 if [[ -f config/rsa.env ]]; then
-  echo "config/rsa.env 已存在, 跳过"
+  echo "config/rsa.env already exists, skipping"
 else
   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out config/rsa.priv.pem
   openssl pkey -in config/rsa.priv.pem -pubout -out config/rsa.pub.pem
@@ -47,16 +47,16 @@ else
     printf 'RSA_PRIVATE_KEY='; sed '1d;$d' config/rsa.priv.pem | tr -d "\n"; echo; } > config/rsa.env
   chmod 600 config/rsa.env
   rm -f config/rsa.priv.pem config/rsa.pub.pem
-  echo "config/rsa.env 已生成 (不入库)"
+  echo "config/rsa.env generated (not committed)"
 fi
 
-echo "===== 4. 启动后端 ====="
+echo "===== 4. Start the backend ====="
 chmod +x lab-deploy.sh
 ./lab-deploy.sh start
 
-echo "===== 5. 后端状态 ====="
+echo "===== 5. Backend status ====="
 ./lab-deploy.sh status
 PORT="${SERVER_PORT:-8090}"
-echo "===== 公钥接口探测 ====="
+echo "===== Public key endpoint probe ====="
 curl -s "http://127.0.0.1:$PORT/api/auth/public-key" | head -c 120
 echo

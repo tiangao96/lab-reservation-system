@@ -11,13 +11,13 @@ import java.util.List;
  */
 public class RentalRequestCreateRequest {
     private String labNanoId;
-    @NotEmpty(message = "至少选择一个工位")
+    @NotEmpty(message = "Select at least one workstation")
     private List<String> workstationNanoIds;
-    @NotBlank(message = "起始月不能为空")
+    @NotBlank(message = "Start month is required")
     private String startMonth;
-    @NotBlank(message = "结束月不能为空")
+    @NotBlank(message = "End month is required")
     private String endMonth;
-    @NotBlank(message = "申请导师组不能为空")
+    @NotBlank(message = "Applicant mentor group is required")
     private String mentorGroupNanoId;
     private String reason;
     /** Student application: full name */

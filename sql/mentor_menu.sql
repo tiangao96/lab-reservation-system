@@ -7,7 +7,7 @@ SELECT @pid AS parent_id;
 SELECT '--- insert menu ---' AS step;
 INSERT INTO core_menu
   (parent_id, name, title, path, type, component, icon, `order`, is_system, hide_in_menu, nano_id, is_deleted)
-SELECT @pid, 'lab_mentor', '导师查询', '/lab/mentor', 'menu', 'IFrameView', 'lucide:user-search', 5, 1, 0,
+SELECT @pid, 'lab_mentor', 'Mentor Query', '/lab/mentor', 'menu', 'IFrameView', 'lucide:user-search', 5, 1, 0,
        'MPmentorQuery00000001', 0
 FROM DUAL
 WHERE @pid IS NOT NULL

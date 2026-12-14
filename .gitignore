@@ -1,15 +1,17 @@
-# 构建产物 / 大文件不纳入版本管理 (可从服务器或备份恢复)
+# Build artifacts / large files are not version-controlled (recoverable from server or backup)
 *.jar
 *.tar.gz
 node_modules/
 dist/
 *.log
+__pycache__/
+*.pyc
 .DS_Store
 Thumbs.db
-# 本地环境
+# Local environment
 .env
 application-local.yml
-# 运行期配置与密钥 (由 app.env.example 派变, 不入库)
+# Runtime config and secrets (derived from app.env.example, not committed)
 **/config/app.env
 **/config/rsa.env
 *.pem

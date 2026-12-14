@@ -43,8 +43,8 @@
     }, 500);
   }
 
-  run(90);                                                   // 首次:最多 45s
-  window.addEventListener('hashchange', function () { run(40); }); // 路由变化后再补一次
+  run(90);                                                   // first run: up to 45s
+  window.addEventListener('hashchange', function () { run(40); }); // run once more after a route change
 
   /* ===================== idempotent fallback for the floor-plan mentor highlight =====================
    * Why: in production the __fpMv2 _hiMentor runs once when the route becomes ready and caches
@@ -54,7 +54,7 @@
    * (.ws-dept === ?m=), writing style only when the value really changes, so the
    * MutationObserver cannot loop. Outside the workstation-view + ?m= case it returns immediately at zero cost.
    */
-  var _fpM = null; // null=未进入高亮场景 '' 不存放;字符串=当前已应用的导师名
+  var _fpM = null; // null=not in highlight mode; ''=cleared; string=currently highlighted mentor name
   function _fpReadM() {
     var h = location.hash || '';
     if (h.indexOf('/lab/workstations/') < 0) return '';
@@ -69,7 +69,7 @@
   }
   function _fpTick() {
     var m = _fpReadM();
-    if (!m && _fpM === null) return;                      // 非本功能场景:零开销
+    if (!m && _fpM === null) return;                      // not in this feature's scenario: zero overhead
     var area = document.querySelector('.floor-plan-wrap .canvas-area');
     if (area) {
       var cards = area.querySelectorAll('.ws-card');

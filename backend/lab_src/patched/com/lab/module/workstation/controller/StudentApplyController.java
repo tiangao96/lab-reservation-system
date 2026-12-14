@@ -41,7 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Public (unauthenticated) workstation application endpoint for students.
  * The /api/public/** paths are permitted in SecurityConfig.
  */
-@Tag(name = "学生工位申请(公开)")
+@Tag(name = "Student Workstation Application (public)")
 @RestController
 @RequestMapping(value = {"/api/public"})
 public class StudentApplyController {

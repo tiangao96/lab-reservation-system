@@ -106,11 +106,11 @@ public class WorkstationRentalRequestController {
         this.rentalRequestService = rentalRequestService;
     }
 }
-@Tag(name = "学生工位申请(公开)")
+@Tag(name = "Student Workstation Application (public)")
 @RestController
 @RequestMapping(value = {"/api/public"})
 class StudentApplyController {
-    private static final String STUDENT_INFO_PREFIX = "【学生申请】";
+    private static final String STUDENT_INFO_PREFIX = "[Student Application]";
     private final WorkstationRentalRequestService rentalRequestService;
     private final LabRepository labRepository;
     private final CoreMentorGroupRepository mentorGroupRepository;
@@ -130,24 +130,24 @@ class StudentApplyController {
         String mentorGroupNanoId = req.get("mentorGroupNanoId");
         String endMonthStr = req.get("endMonth");
         if (labNanoId == null || labNanoId.isBlank() || workstationNanoId == null || workstationNanoId.isBlank() || studentName == null || studentName.isBlank() || studentNo == null || studentNo.isBlank() || gradeName == null || gradeName.isBlank() || mentorName == null || mentorName.isBlank() || mentorGroupNanoId == null || mentorGroupNanoId.isBlank()) {
-            return Result.fail(ResultCode.BAD_REQUEST, "请填写完整信息");
+            return Result.fail(ResultCode.BAD_REQUEST, "Please fill in all required fields");
         }
         if (endMonthStr == null || endMonthStr.isBlank()) {
             endMonthStr = StudentApplyController.defaultStudentEndMonth();
         }
         if (!endMonthStr.matches("\\d{4}-(0[1-9]|1[0-2])")) {
-            return Result.fail(ResultCode.BAD_REQUEST, "预计使用月份格式错误(应为 YYYY-MM, 如 2027-06)");
+            return Result.fail(ResultCode.BAD_REQUEST, "Invalid expected-use month format (should be YYYY-MM, e.g. 2027-06)");
         }
         Long mentorGroupId = this.mentorGroupResolver.resolveMentorGroupId(mentorGroupNanoId);
         if (mentorGroupId == null) {
-            return Result.fail(ResultCode.BAD_REQUEST, "导师不存在,请从列表选择");
+            return Result.fail(ResultCode.BAD_REQUEST, "Mentor not found, please select from the list");
         }
         Workstation ws = this.workstationRepository.findByNanoId(workstationNanoId);
         if (ws == null) {
-            return Result.fail(ResultCode.BAD_REQUEST, "工位不存在: " + workstationNanoId);
+            return Result.fail(ResultCode.BAD_REQUEST, "Workstation not found: " + workstationNanoId);
         }
         if (ws.getStatus() != WorkstationStatus.IDLE) {
-            return Result.fail(ResultCode.BAD_REQUEST, "该工位当前不可申请(仅空闲工位可申请): " + ws.getCode());
+            return Result.fail(ResultCode.BAD_REQUEST, "This workstation is currently not open for application (only idle workstations): " + ws.getCode());
         }
         RentalRequestCreateRequest r = new RentalRequestCreateRequest();
         r.setLabNanoId(labNanoId);
@@ -192,7 +192,7 @@ class StudentApplyController {
     public Result<List<Map<String, Object>>> workstations(@PathVariable(name="labNanoId") String labNanoId) {
         Lab lab = this.labRepository.findByNanoId(labNanoId);
         if (lab == null) {
-            return Result.fail(ResultCode.BAD_REQUEST, "实验室不存在: " + labNanoId);
+            return Result.fail(ResultCode.BAD_REQUEST, "Lab not found: " + labNanoId);
         }
         List<Workstation> wss = this.workstationRepository.findByLabId(lab.getId());
         Map<Long, String> occupantNameByWs = this.occupantNameByWorkstationIds(wss);
@@ -281,7 +281,7 @@ class StudentApplyController {
     }
 
     private static String buildStudentReason(String studentName, String studentNo, String gradeName, String mentorName) {
-        return StudentApplyController.STUDENT_INFO_PREFIX + "姓名:" + studentName + ";学号:" + studentNo + ";年级:" + gradeName + ";导师:" + mentorName;
+        return StudentApplyController.STUDENT_INFO_PREFIX + "Name:" + studentName + ";StudentNo:" + studentNo + ";Grade:" + gradeName + ";Mentor:" + mentorName;
     }
 
     private static String defaultStudentEndMonth() {
@@ -303,13 +303,13 @@ class StudentApplyController {
             }
             String k = p2.substring(0, i).trim();
             String v = p2.substring(i + 1).trim();
-            if ("姓名".equals(k)) {
+            if ("Name".equals(k)) {
                 info.name = v;
-            } else if ("学号".equals(k)) {
+            } else if ("StudentNo".equals(k)) {
                 info.no = v;
-            } else if ("年级".equals(k)) {
+            } else if ("Grade".equals(k)) {
                 info.grade = v;
-            } else if ("导师".equals(k)) {
+            } else if ("Mentor".equals(k)) {
                 info.mentor = v;
             }
         }

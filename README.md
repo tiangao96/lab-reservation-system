@@ -1,14 +1,13 @@
-# LabWorkstation
+# LabSeatReservation
 
 **Seat allocation and space-charge accounting for shared university laboratories.**
 
-LabWorkstation is a web application that runs the day-to-day operation of shared laboratories:
+LabSeatReservation is a web application that runs the day-to-day operation of shared laboratories:
 who sits at which workstation, in which month, and how much floor area that allocation consumes.
 It replaces spreadsheet tracking with a single floor-plan view and turns occupancy history into
 monthly space-charge totals per mentor group.
 
-> The repository is named `LabSeatReservation`; the system is called **LabWorkstation** in the
-> accompanying article. Both names refer to the same code base.
+> The repository and the system share the name **LabSeatReservation**.
 
 ---
 

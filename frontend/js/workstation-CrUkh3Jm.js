@@ -122,7 +122,7 @@ function _commit(v){
   var hits=[];
   if(v&&!exact){for(var i=0;i<names.length;i++){if(names[i].indexOf(v)>=0)hits.push(names[i])}}
   if(v&&!exact&&hits.length===1){v=hits[0];exact=true}
-  if(v&&!exact)return; /* 多匹配/无匹配:保持输入等待继续 */
+  if(v&&!exact)return; /* multiple/no matches: keep the input waiting */
   _st.mentor=v;
   _showState();
   if(v){
@@ -291,8 +291,8 @@ window.addEventListener('hashchange',function(){try{
 ;(function(){try{
 if(window.__wrn)return;window.__wrn=1;
 /* === workstation-management card: released-remark badge ===
-   仅对「当前空闲」且历史上被释放过(占用历史存在 releasedAt)的卡,
-   卡片信息区追加一行「YYYY年M月已释放」 */
+   Only for cards that are currently idle and have been released before (occupancy history has a releasedAt);
+   append a "released YYYY-MM" line to the card info area */
 function _qsa(s,r){r=r||document;try{return Array.prototype.slice.call(r.querySelectorAll(s))}catch(e){return []}}
 function _tok(){try{return window.__mgTok||''}catch(e){return ''}}
 function _waitTok(cb,tries){tries=tries||0;if(_tok()){cb();return}if(tries>26){cb();return}setTimeout(function(){_waitTok(cb,tries+1)},300)}
@@ -377,7 +377,7 @@ function _apply(){
   for(var i=0;i<cards.length;i++){
     var c=cards[i];
     _qsa('.__wrn-note',c).forEach(function(x){try{x.remove()}catch(e){}});
-    if((c.innerText||'').indexOf('空闲工位')<0)continue; /* 仅空闲卡 */
+    if((c.innerText||'').indexOf('空闲工位')<0)continue; /* idle cards only */
     var cd=_codeOf(c);
     var txt=map[cd];
     if(!txt)continue;

@@ -6,17 +6,17 @@ import jakarta.validation.constraints.NotBlank;
  * Public (unauthenticated) student workstation application payload.
  */
 public class StudentApplyRequest {
-    @NotBlank(message = "实验室不能为空")
+    @NotBlank(message = "Lab is required")
     private String labNanoId;
-    @NotBlank(message = "请选择工位")
+    @NotBlank(message = "Please select a workstation")
     private String workstationNanoId;
-    @NotBlank(message = "姓名不能为空")
+    @NotBlank(message = "Name is required")
     private String studentName;
-    @NotBlank(message = "学号不能为空")
+    @NotBlank(message = "Student number is required")
     private String studentNo;
-    @NotBlank(message = "年级不能为空")
+    @NotBlank(message = "Grade is required")
     private String gradeName;
-    @NotBlank(message = "导师不能为空")
+    @NotBlank(message = "Mentor is required")
     private String mentorName;
     /** Optional: when omitted the mentor group is resolved from the mentor name */
     private String mentorGroupNanoId;

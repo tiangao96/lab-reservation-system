@@ -1,2 +1,2 @@
-# 强制所有文件按原始字节存储, 不做换行符转换
+# Store all files as raw bytes; do not convert line endings
 * -text

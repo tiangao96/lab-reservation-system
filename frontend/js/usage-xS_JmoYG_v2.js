@@ -104,7 +104,7 @@ function _labHit(rl,lab){
   if(a.indexOf(b)===0||b.indexOf(a)===0)return true;
   return a===b;
 }
-function _apply(){} /* 筛选已下沉 owner 聚合入口,DOM 过滤不再需要 */
+function _apply(){} /* filtering has been pushed down to the owner aggregation entry; DOM filtering is no longer needed */
 /* --- laboratory/mentor selection -> re-query the owner component --- */
 var _goT=null;
 function _go(){
